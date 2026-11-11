@@ -1,0 +1,8 @@
+[target.thumbv7em-none-eabihf]
+runner = 'probe-rs run --connect-under-reset --chip STM32F303VCTx'
+
+[env]
+DEFMT_LOG = "trace"
+
+# No [build] target on purpose: the workspace will also contain a host crate
+# (the updater). Pass --target explicitly (crane does this via cargoExtraArgs).

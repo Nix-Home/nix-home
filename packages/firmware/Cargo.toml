@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = [
+    "firmware_update_messages",
+    "mcu_net",
+    "bootloader",
+]
+
+# Size-first profiles — same as billy5's IntegrationBoard firmware crate.
+[profile.dev]
+debug = true
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+opt-level = 3
+
+[profile.release]
+debug = true
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+opt-level = 3

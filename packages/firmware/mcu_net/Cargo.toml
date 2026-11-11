@@ -1,0 +1,23 @@
+[package]
+name = "mcu_net"
+version = "0.1.0"
+edition = "2021"
+description = "Medium-agnostic network services for MCUs: IPv4 stack, framed TCP, CDC-NCM adapter"
+
+[features]
+default = []
+cdc-ncm = ["dep:embassy-usb"]
+stm32-uid = []
+
+[dependencies]
+defmt = "1"
+heapless = { version = "0.8", default-features = false }
+static_cell = "2"
+embedded-io-async = "0.6"
+serde = { version = "1", default-features = false }
+firmware_update_messages = { path = "../firmware_update_messages", features = ["defmt"] }
+# Pinned: 0.7.1 moved to embassy-time 0.5, which would fork the time crate from
+# embassy-stm32 0.3's 0.4 (its time driver implements the 0.4 trait).
+embassy-net = { version = "=0.7.0", features = ["defmt", "proto-ipv4", "tcp", "medium-ethernet"] }
+embassy-time = "0.4"
+embassy-usb = { version = "0.5", features = ["defmt"], optional = true }

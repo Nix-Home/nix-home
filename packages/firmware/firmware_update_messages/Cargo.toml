@@ -1,0 +1,13 @@
+[package]
+name = "firmware_update_messages"
+version = "0.1.0"
+edition = "2021"
+description = "Wire protocol + shared flash state for MCU firmware OTA updates"
+
+[features]
+defmt = ["dep:defmt"]
+
+[dependencies]
+postcard = "1"
+serde = { version = "1", default-features = false }
+defmt = { version = "1", optional = true }
