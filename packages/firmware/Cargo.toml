@@ -5,6 +5,10 @@ members = [
     "mcu_net",
     "bootloader",
     "firmware",
+    # Host-side build — runs on the robot, not the MCU. Inherits the
+    # workspace's size-first profiles; panic=abort is acceptable for a
+    # service that systemd restarts on any non-zero exit.
+    "updater",
 ]
 
 # Size-first profiles — same as billy5's IntegrationBoard firmware crate.

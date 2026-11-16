@@ -84,8 +84,19 @@
         packages = let
           bootloader = mcuPackage "bootloader";
           firmware = mcuPackage "firmware";
+          # Host-side updater: runs on the robot, so it is built for THIS system —
+          # the flake is consumed from billy5's aarch64 Pi flake, where this same
+          # expression yields an aarch64 binary. No --target => native host build.
+          updater = craneLib.buildPackage {
+            inherit src;
+            pname = "mcu-firmware-updater";
+            version = "0.1.0";
+            strictDeps = true;
+            doCheck = true; # elf.rs unit tests are host-target and cheap
+            cargoExtraArgs = "--package mcu-firmware-updater";
+          };
         in {
-          inherit bootloader firmware;
+          inherit bootloader firmware updater;
           default = bootloader;
           # The cross toolchain itself — usable directly: `nix shell .#rust --command cargo ...`
           rust = createRustToolchain pkgs;

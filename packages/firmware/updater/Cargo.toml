@@ -1,0 +1,15 @@
+[package]
+name = "mcu-firmware-updater"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "mcu-firmware-updater"
+path = "src/main.rs"
+
+[dependencies]
+firmware_update_messages = { path = "../firmware_update_messages" }
+sha2 = "0.10"
+# Referenced directly in the send_frame/recv_frame trait bounds (the protocol
+# crate's serde dep is not re-exported).
+serde = "1"
