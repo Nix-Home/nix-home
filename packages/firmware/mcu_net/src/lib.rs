@@ -6,6 +6,7 @@
 //! a PHY-Ethernet driver) only has to produce one. That keeps this crate free of ARM,
 //! USB, and PHY assumptions — it works for any MCU with some network interface.
 
+pub mod bump;
 pub mod net;
 #[cfg(feature = "cdc-ncm")]
 pub mod cdc_ncm;

@@ -723,6 +723,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a357d28ed41a50f9c765dbfe56cbc04a64e53e5fc58ba79fbc34c10ef3df831f"
 
 [[package]]
+name = "firmware"
+version = "0.1.0"
+dependencies = [
+ "cortex-m",
+ "cortex-m-rt",
+ "defmt 1.2.0",
+ "defmt-rtt",
+ "embassy-executor",
+ "embassy-stm32",
+ "embassy-time 0.4.0",
+ "firmware_update_messages",
+ "mcu_net",
+ "panic-probe",
+ "sha2",
+ "static_cell",
+]
+
+[[package]]
 name = "firmware_update_messages"
 version = "0.1.0"
 dependencies = [

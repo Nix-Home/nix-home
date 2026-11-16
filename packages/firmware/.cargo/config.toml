@@ -1,6 +1,12 @@
 [target.thumbv7em-none-eabihf]
 runner = 'probe-rs run --connect-under-reset --chip STM32F303VCTx'
 
+# Host-side artifacts (build scripts, proc-macros) are linked with cc. The
+# rust-std 1.87 rlib in the store carries a malformed .debug_info relocation
+# that modern ld.bfd rejects and lld crashes on; the flake wraps cc with
+# -Wl,-S (strip before reloc processing) to sidestep it — see `cc_strip` in
+# flake.nix. No per-target rustflags needed here for that reason.
+
 [env]
 DEFMT_LOG = "trace"
 

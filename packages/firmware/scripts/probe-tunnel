@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# probe-tunnel — SWD access to the robot's F303 from a workbench machine,
+# via probe-rs's remote server on the Pi (bound to 127.0.0.1) over an SSH
+# local-forward tunnel. The websocket transport is never exposed to the LAN:
+# only sshd is, and authentication is ssh keys + the probe-rs token.
+#
+# Setup (once, on the Pi): systemd service `probe-rs-serve` running
+#   probe-rs serve --host 0.0.0.0 ... NO — it must bind loopback:
+#   ExecStart=.../probe-rs serve   (config .probe-rs.toml: [server] address="127.0.0.1" port=3000,
+#                                  [[server.users]] name="bench" token="<random>")
+# and the token copied to this machine at ~/.config/mcu-firmware/probe-token (chmod 600)
+# or exported as PROBE_TOKEN.
+#
+# Usage:
+#   probe-tunnel up    [user@host]   # start tunnel 127.0.0.1:3000 -> pi:3000 (default host: $PI_SSH_TARGET)
+#   probe-tunnel down
+#   probe-tunnel status
+#   probe-tunnel run <probe-rs args> # one-shot: ensure tunnel, exec probe-rs with --host/--token injected
+set -euo pipefail
+
+TUNNEL_PORT=3000
+LOCAL="127.0.0.1"
+PI="${PI_SSH_TARGET:-}"
+
+die() { echo "probe-tunnel: $*" >&2; exit 1; }
+
+token_file="$HOME/.config/mcu-firmware/probe-token"
+get_token() {
+  if [[ -n "${PROBE_TOKEN:-}" ]]; then printf '%s' "$PROBE_TOKEN"; return; fi
+  [[ -r "$token_file" ]] || die "no token: export PROBE_TOKEN or create $token_file (chmod 600)"
+  head -n1 "$token_file" | tr -d '[:space:]'
+}
+
+# [s]sh: bracket trick so pgrep can never match a shell that has this pattern in its own cmdline.
+# Exits 1 (no tunnel) or 0 and prints pids — no "|| true", callers must check the status.
+tunnel_pids() { pgrep -f "[s]sh -fN .*${LOCAL}:${TUNNEL_PORT}:[0-9]" 2>/dev/null; }
+
+cmd_up() {
+  PI="${PI:-$1}"
+  [[ -n "$PI" ]] || die "usage: probe-tunnel up [user@host]  (or set PI_SSH_TARGET)"
+  tunnel_pids >/dev/null && { echo "tunnel already up"; return 0; }
+  ssh -fN -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -L "${LOCAL}:${TUNNEL_PORT}:${LOCAL}:${TUNNEL_PORT}" "$PI" \
+    || die "ssh tunnel to $PI failed (check host key, sshd AllowTcpForwarding, network)"
+  # give the forward a moment; then sanity-check it is listening locally
+  sleep 1
+  command -v bash >/dev/null && bash -c "exec 3<>/dev/tcp/${LOCAL}/${TUNNEL_PORT}" 2>/dev/null \
+    || die "local port ${TUNNEL_PORT} not accepting connections — is 'probe-rs serve' running on the Pi?"
+  echo "tunnel up: ws://${LOCAL}:${TUNNEL_PORT} -> ${PI}"
+}
+
+cmd_down() {
+  local pids
+  if ! pids="$(tunnel_pids)"; then echo "no tunnel running"; return 0; fi
+  # shellcheck disable=SC2086
+  kill $pids && echo "tunnel down"
+}
+
+cmd_status() {
+  if tunnel_pids >/dev/null; then
+    echo "tunnel: up (-> ${PI:-\$PI_SSH_TARGET})"
+  else
+    echo "tunnel: down"
+  fi
+  if [[ -n "${PROBE_TOKEN:-}" || -r "$token_file" ]]; then echo "token: available"; else echo "token: MISSING"; fi
+}
+
+cmd_run() {
+  [[ $# -ge 1 ]] || die "usage: probe-tunnel run <probe-rs subcommand> [args...]"
+  command -v probe-rs >/dev/null || die "probe-rs not on PATH (use the with-probe-rs devShell)"
+  cmd_up "${PI_SSH_TARGET:-}"
+  local host="ws://${LOCAL}:${TUNNEL_PORT}" token
+  token="$(get_token)"
+  exec probe-rs "$@" --host "$host" --token "$token"
+}
+
+case "${1:-}" in
+  up)     shift; cmd_up "${PI_SSH_TARGET:-${1:-}}" ;;
+  down)   cmd_down ;;
+  status) cmd_status ;;
+  run)    shift; cmd_run "$@" ;;
+  *)      grep '^#' "$0" | sed -n '2,20p'; exit 1 ;;
+esac

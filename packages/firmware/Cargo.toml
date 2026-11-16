@@ -4,6 +4,7 @@ members = [
     "firmware_update_messages",
     "mcu_net",
     "bootloader",
+    "firmware",
 ]
 
 # Size-first profiles — same as billy5's IntegrationBoard firmware crate.
