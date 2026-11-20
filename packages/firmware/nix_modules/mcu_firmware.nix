@@ -29,25 +29,25 @@ let
   cfg = config.mcu_firmware;
 
   # One NetworkManager connection file per board that defines an interface.
-  nmConnections = mapAttrsFilter (name: ifcfg: ifcfg.interface != null) (
-    mapAttrs (name: board: {
-      name = name;
-      file = ''
-        [connection]
-        id=mcu-firmware-${name}
-        type=ethernet
-        interface-name=${board.interface.name}
-        autoconnect=true
+  # Filter the boards first so that boards with `interface = null` never get a
+  # connection-file thunk built (it would reference `interface.name`).
+  nmConnections = mapAttrs (name: board: {
+    name = name;
+    file = ''
+      [connection]
+      id=mcu-firmware-${name}
+      type=ethernet
+      interface-name=${board.interface.name}
+      autoconnect=true
 
-        [ipv4]
-        method=manual
-        address1=${board.interface.address}
+      [ipv4]
+      method=manual
+      address1=${board.interface.address}
 
-        [ipv6]
-        method=ignore
-      '';
-    }) cfg
-  );
+      [ipv6]
+      method=ignore
+    '';
+  }) (filterAttrs (_: board: board.interface != null) cfg);
 in
 {
   options.mcu_firmware = mkOption {
@@ -160,7 +160,7 @@ in
             "--address ${board.device_address}"
             "--port ${toString board.update_port}"
           ] ++ optional (board.swd_recovery_hint != "")
-            "--swd-recovery-hint ${board.swd_recovery_hint}");
+            ''--swd-recovery-hint "${board.swd_recovery_hint}"'');
         };
       }) (filterAttrs (_: board: board.enable) cfg);
 
