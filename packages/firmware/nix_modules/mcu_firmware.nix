@@ -141,10 +141,7 @@ in
       }) nmConnections;
 
     systemd.services = mapAttrs' (name: board:
-      let
-        enabledBoard = if board.enable then board else null;
-      in
-      mkIf (board.enable) (nameValuePair "mcu-firmware-${name}" {
+      nameValuePair "mcu-firmware-${name}" {
         description = "MCU firmware OTA updater for board '${name}'";
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
@@ -165,14 +162,13 @@ in
           ] ++ optional (board.swd_recovery_hint != "")
             "--swd-recovery-hint ${board.swd_recovery_hint}");
         };
-      })) cfg;
+      }) (filterAttrs (_: board: board.enable) cfg);
 
     # Opt-in periodic re-check: covers the watchdog path (board hangs after
     # convergence -> IWDG reset -> DFU mode) that the boot/deploy trigger alone can't
     # see. A timer unit named after the service starts it (systemd convention).
     systemd.timers = mapAttrs' (name: board:
-      mkIf (board.enable && board.check_interval != null)
-        (nameValuePair "mcu-firmware-${name}" {
+      nameValuePair "mcu-firmware-${name}" {
           description = "Periodic firmware convergence check for board '${name}'";
           wantedBy = [ "timers.target" ];
           timerConfig = {
@@ -180,6 +176,6 @@ in
             OnUnitActiveSec = board.check_interval;
             AccuracySec = "1min";
           };
-        })) cfg;
+      }) (filterAttrs (_: board: board.enable && board.check_interval != null) cfg);
   };
 }
